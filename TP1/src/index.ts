@@ -1,29 +1,29 @@
 import http from "http";
 import os from "os";
 
-interface CounterStore {
-  increment(): void;
-  getCount(): number;
+interface RequestTracker {
+  record(): void;
+  total(): number;
 }
 
-class InMemoryCounterStore implements CounterStore {
+class MemoryRequestTracker implements RequestTracker {
   private count = 0;
 
-  increment() {
+  record() {
     this.count++;
   }
 
-  getCount() {
+  total() {
     return this.count;
   }
 }
 
-const PORT = process.env.PING_LISTEN_PORT || 3000;
-const INSTANCE_ID = process.env.INSTANCE_ID || os.hostname();
-const store = new InMemoryCounterStore();
+const LISTEN_PORT = process.env.PING_LISTEN_PORT || 3000;
+const SERVER_ID = process.env.INSTANCE_ID || os.hostname();
+const tracker = new MemoryRequestTracker();
 
 const server = http.createServer((req, res) => {
-  store.increment();
+  tracker.record();
 
   if (req.url === "/ping" && req.method === "GET") {
     res.writeHead(200, { "Content-Type": "application/json" });
@@ -34,9 +34,9 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, { "Content-Type": "application/json" });
     return res.end(
       JSON.stringify({
-        requests: store.getCount(),
+        requests: tracker.total(),
         uptime: Math.floor(process.uptime()),
-        instanceId: INSTANCE_ID,
+        instanceId: SERVER_ID,
       }),
     );
   }
@@ -44,6 +44,6 @@ const server = http.createServer((req, res) => {
   res.writeHead(404).end();
 });
 
-server.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
+server.listen(LISTEN_PORT, () => {
+  console.log(`Server running on port ${LISTEN_PORT}`);
 });
